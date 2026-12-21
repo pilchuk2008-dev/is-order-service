@@ -1,24 +1,19 @@
-# Модуль расчета стоимости заказа ИС "OrderService" (Версия 1.2.0)
+"""Стоимость одного заказа в рублях."""
+from decimal import Decimal, ROUND_HALF_UP
 
-VAT_RATE = 0.20  # НДС 20%
+VAT_RATE = Decimal("0.20")
+CENT = Decimal("0.01")
+
 
 def calculate_order_total(order: dict) -> float:
-    """
-    Рассчитывает итоговую стоимость заказа с учетом скидки и НДС.
-    По ТЗ:
-    1. Скидка 10% применяется, если сумма товаров > 5000 руб.
-    2. НДС 20% начисляется ПОСЛЕ применения скидки.
-    3. Отрицательные цены товаров недопустимы (должно вызываться ValueError).
-    """
-    items = order.get("items", [])
-    subtotal = 0.0
-    for item in items:
-        subtotal += item["price"] * item["qty"]
+    subtotal = Decimal(0)
+    for item in order.get("items", []):
+        price = Decimal(str(item["price"]))
+        if not price.is_finite() or price < 0:
+            raise ValueError("Цена должна быть конечной и неотрицательной")
+        subtotal += price * item["qty"]
 
-    # ОШИБКА 1: НДС начисляется ДО применения скидки (нарушение ТЗ)
-    total_with_vat = subtotal * (1 + VAT_RATE)
-
-    if subtotal > 5000:
-        total_with_vat = total_with_vat * 0.90
-
-    return round(total_with_vat, 2)
+    discount = subtotal * Decimal("0.10") if subtotal > 5000 else Decimal(0)
+    taxable = subtotal - discount
+    total = taxable * (1 + VAT_RATE)
+    return float(total.quantize(CENT, rounding=ROUND_HALF_UP))
