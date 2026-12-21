@@ -40,3 +40,7 @@ class OrderTests(unittest.TestCase):
 
     def test_rounding(self):
         self.assertEqual(total(order(1.23)), 1.48)
+
+    def test_rollback(self):
+        self.assertEqual(total(order(10000, promo="PROMO2026")), 10800)
+        self.assertEqual(total(order(45000, promo="PROMO2026")), 48600)
